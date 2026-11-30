@@ -143,7 +143,7 @@ export const pt = {
       },
       {
         label: "Visão",
-        text: "Ser a farmácia de manipulação reconhecida pela excelência, inovação e atendimento personalizado, aopiado em colaboradores comprometidos com nossos valores.",
+        text: "Ser a farmácia de manipulação reconhecida pela excelência, inovação e atendimento personalizado, apoiado em colaboradores comprometidos com nossos valores.",
       },
     ],
     valuesTitle: "Valores",
@@ -262,7 +262,7 @@ export const pt = {
       },
       {
         q: "Vocês entregam em casa?",
-        a: "Sim. Além da retirada na farmácia, oferecemos entrega para a sua comodidade, dentro da área de atendimento.",
+        a: "Sim. Além da retirada na farmácia, entregamos para todo o Brasil.",
       },
     ],
   },
@@ -613,7 +613,7 @@ export const en: typeof pt = {
       },
       {
         q: "Do you deliver to my home?",
-        a: "Yes. Besides pickup at the pharmacy, we offer delivery for your convenience, within our service area.",
+        a: "Yes. Besides pickup at the pharmacy, we deliver all over Brazil.",
       },
     ],
   },
