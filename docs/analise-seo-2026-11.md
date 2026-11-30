@@ -89,3 +89,27 @@ A propriedade GA4 "Dermaflora – GA4" já existe (ID de métricas `G-Z44YJT8B5F
 5. Conteúdo: usar o espiculite como modelo e criar posts e páginas para "farmácia de manipulação zona sul / Santo Amaro / perto de mim" e para os temas que já têm impressão (DAO/histamina, protetor solar FPS 90, cabelo sem brilho, ácaros, creatina em caramelo).
 6. Google Meu Negócio: "perto de mim" e buscas locais dependem do perfil; conferir categorias, fotos, posts e perguntas.
 7. Repetir a medição em 30 dias comparando com esta linha de base.
+
+## Execução de 30/11/2026
+
+**GA4.** `whatsapp_click` e `generate_lead` marcados como eventos principais (a marcação vale dali em diante). Primeira leitura, 2 a 29/11 (a tag entrou em 24/11, e inclui acessos de teste): 64 sessões, sendo 37 de busca orgânica, 16 diretas, 10 de referência e 1 de assistente de IA.
+
+**Search Console.** Reindexação da home solicitada.
+
+**Privacidade e cursos (não é problema).** As impressões vêm quase todas de buscas pela marca ("dermaflora": 1.564 e 1.591 impressões), com posição em torno de 6 a 7. Interpretação: aparecem como sitelinks do resultado principal.
+
+**Indexação (40 indexadas, 871 não indexadas):**
+
+| Grupo | O que é | Ação |
+|---|---|---|
+| 404 (270) | 118 URLs `/amp/`, feeds, paginação, datas e posts antigos não migrados. De 127 endereços de post, 9 existem no site novo | redirects para `/amp`, `/feed`, paginação de categoria e `index.php` |
+| 403 (72) | listagens de `/wp-content/uploads/` do servidor antigo (amostra de 10) | nenhuma |
+| Rastreada, não indexada (160) | 80 tags, 32 `wp-*`, 16 feeds e outros restos do WordPress; nenhuma URL de `/blog` | nenhuma |
+| `noindex` (104) | na amostra de 10, categorias antigas sem equivalente no site novo | nenhuma |
+| Redirecionamento (240) e demais | não abertos | - |
+
+Posts antigos não migrados continuam em 404, o que é o correto para conteúdo removido. Os temas com demanda (por exemplo ácaros e protetor solar) são candidatos a conteúdo novo.
+
+**Perfil da Empresa (consulta pública no Maps).** Chácara Santo Antônio: 4,9 com 2.005 avaliações, 31.710 visualizações exibidas no painel, avaliações recentes respondidas. Moema: já aparece como "Permanentemente fechado" (4,7, 215 avaliações). O site mostrava 970 avaliações; atualizado para 2.005. Categorias, posts e fotos do painel do proprietário não foram revisados.
+
+**Observação.** O Google não exibe estrelas para avaliações que um negócio local marca sobre si mesmo; o `aggregateRating` no JSON-LD da farmácia merece revisão.

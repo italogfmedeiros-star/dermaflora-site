@@ -34,6 +34,15 @@ const nextConfig: NextConfig = {
       { source: "/tag/:path*", destination: "/blog", permanent: true },
       { source: "/author/:path*", destination: "/blog", permanent: true },
 
+      // Variações que o WordPress gerava e que o Search Console ainda lista
+      // como 404 (30/11/2026: 118 URLs /amp/ entre 270). Mandam pro endereço
+      // do post na raiz, que a rota [slug] leva pra /blog/<slug> quando o post
+      // existe (se não existe, segue 404, o que é o correto).
+      { source: "/:slug/amp", destination: "/:slug", permanent: true },
+      { source: "/:slug/feed", destination: "/:slug", permanent: true },
+      { source: "/category/:slug/page/:page", destination: "/category/:slug", permanent: true },
+      { source: "/index.php", destination: "/", permanent: true },
+
       // Páginas institucionais que o WordPress antigo servia como rotas
       // próprias e que o Google ainda tem indexadas como sitelinks
       // (confirmado via Wayback Machine). No site novo esse conteúdo virou

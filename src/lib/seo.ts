@@ -8,12 +8,12 @@ export const whatsappUrl = (message: string) =>
 export const WHATSAPP_URL = whatsappUrl("Olá, eu vim pelo site");
 
 // Avaliações do Google (unidade Chácara Santo Antônio). Conferido manualmente
-// em ago/2026 — atualizar esses três valores de tempos em tempos, não há
+// em 30/11/2026 — atualizar esses três valores de tempos em tempos, não há
 // integração automática com a API do Google.
 export const GOOGLE_REVIEWS_URL =
   "https://www.google.com/maps/search/Dermaflora+Farm%C3%A1cia+de+Manipula%C3%A7%C3%A3o+Ch%C3%A1cara+Santo+Ant%C3%B4nio";
 export const GOOGLE_RATING_VALUE = "4.9";
-export const GOOGLE_REVIEWS_COUNT = 970;
+export const GOOGLE_REVIEWS_COUNT = 2005;
 
 // Unidade Moema encerrou as atividades em 2026 — removida daqui de propósito,
 // não listar de novo sem confirmar que a loja reabriu.

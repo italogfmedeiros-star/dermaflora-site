@@ -184,7 +184,8 @@ export function Testimonials() {
                 <strong className="font-display text-base font-extrabold text-df-ink-900">
                   {GOOGLE_RATING_VALUE}
                 </strong>{" "}
-                {dict.testimonials.ratingPrefix} {GOOGLE_REVIEWS_COUNT}{" "}
+                {dict.testimonials.ratingPrefix}{" "}
+                {GOOGLE_REVIEWS_COUNT.toLocaleString("pt-BR")}{" "}
                 {dict.testimonials.ratingSuffix}
               </span>
             </a>
