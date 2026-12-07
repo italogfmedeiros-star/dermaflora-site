@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, animate, motion, useReducedMotion } from "motion/react";
 import { MapPin, NavigationArrow, X } from "@phosphor-icons/react";
@@ -92,7 +92,50 @@ const CAR_STOP_GAP = 18;
 const streetLines = (streets: Street[]) =>
   streets.map(([a, b]) => `M ${a[0]} ${a[1]} L ${b[0]} ${b[1]}`).join(" ");
 
-type Stored = { seen?: boolean };
+// Posição escolhida ao arrastar, guardada como fração do espaço livre (0 a 1)
+// para continuar válida em telas de outro tamanho.
+type Fraction = { fx: number; fy: number };
+type Stored = { seen?: boolean; pos?: Fraction };
+type Point = { x: number; y: number };
+type CardPlace = { left: number; width: number; maxHeight: number; up: boolean };
+
+const EDGE = 8; // folga mínima até a borda da tela
+const DRAG_THRESHOLD = 5; // abaixo disso o gesto é clique, não arraste
+const CARD_WIDTH = 352;
+const CARD_GAP = 12;
+const CARD_COMFORT_HEIGHT = 400;
+
+const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), Math.max(min, max));
+
+// clientWidth desconta a barra de rolagem.
+const viewport = () => ({ w: document.documentElement.clientWidth, h: window.innerHeight });
+
+function clampPoint({ x, y }: Point, el: HTMLElement): Point {
+  const { w, h } = viewport();
+  return {
+    x: clamp(x, EDGE, w - el.offsetWidth - EDGE),
+    y: clamp(y, EDGE, h - el.offsetHeight - EDGE),
+  };
+}
+
+function toFraction({ x, y }: Point, el: HTMLElement): Fraction {
+  const { w, h } = viewport();
+  return {
+    fx: clamp((x - EDGE) / Math.max(1, w - el.offsetWidth - 2 * EDGE), 0, 1),
+    fy: clamp((y - EDGE) / Math.max(1, h - el.offsetHeight - 2 * EDGE), 0, 1),
+  };
+}
+
+function fromFraction({ fx, fy }: Fraction, el: HTMLElement): Point {
+  const { w, h } = viewport();
+  return clampPoint(
+    {
+      x: EDGE + fx * (w - el.offsetWidth - 2 * EDGE),
+      y: EDGE + fy * (h - el.offsetHeight - 2 * EDGE),
+    },
+    el
+  );
+}
 
 function readStored(): Stored {
   try {
@@ -118,8 +161,22 @@ export function BranchWidget() {
   const [mounted, setMounted] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
+  // null = lugar padrão (logo abaixo do header); depois de arrastar, vira livre.
+  const [pos, setPos] = useState<Point | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [cardPlace, setCardPlace] = useState<CardPlace | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const touchedRef = useRef(false);
+  const fractionRef = useRef<Fraction | null>(null);
+  const draggedRef = useRef(false);
+  const dragRef = useRef<{
+    id: number;
+    start: Point;
+    origin: Point;
+    last: Point;
+    active: boolean;
+  } | null>(null);
+  const free = pos !== null;
 
   // O widget fica logo abaixo do header e da faixa de benefícios. A faixa
   // muda de altura conforme a largura da tela (o texto quebra) e recolhe ao
@@ -128,7 +185,7 @@ export function BranchWidget() {
   // ResizeObserver (que dispara a cada frame do recolhimento animado).
   useEffect(() => {
     const el = rootRef.current;
-    if (!mounted || hidden || !el) return;
+    if (!mounted || hidden || free || !el) return;
 
     // header e faixa podem aparecer depois deste efeito (streaming/Suspense,
     // troca de rota): reencontra os dois a cada medição e passa a observá-los.
@@ -169,10 +226,57 @@ export function BranchWidget() {
       window.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
     };
-  }, [mounted, hidden, pathname]);
+  }, [mounted, hidden, free, pathname]);
+
+  // Recoloca a pílula na posição lembrada e a mantém dentro da tela quando a
+  // janela muda de tamanho, o celular gira ou o texto muda de idioma.
+  useLayoutEffect(() => {
+    if (!mounted || hidden) return;
+    const apply = () => {
+      const el = rootRef.current;
+      if (el && fractionRef.current) setPos(fromFraction(fractionRef.current, el));
+    };
+    apply();
+    window.addEventListener("resize", apply);
+    return () => window.removeEventListener("resize", apply);
+  }, [mounted, hidden, pathname, t.pill]);
+
+  // O cartão abre para o lado que tem espaço: para cima perto do rodapé,
+  // alinhado pela direita perto da borda direita.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const el = rootRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const { w, h } = viewport();
+      const width = Math.min(CARD_WIDTH, w - 2 * EDGE);
+      const preferred = rect.left + width > w - EDGE ? rect.right - width : rect.left;
+      const below = h - rect.bottom - CARD_GAP - EDGE;
+      const above = rect.top - CARD_GAP - EDGE;
+      const up = below < CARD_COMFORT_HEIGHT && above > below;
+      setCardPlace({
+        left: clamp(preferred, EDGE, w - width - EDGE) - rect.left,
+        width,
+        maxHeight: Math.max(160, up ? above : below),
+        up,
+      });
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, { passive: true });
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place);
+    };
+  }, [open, pos]);
 
   useEffect(() => {
     const stored = readStored();
+    const saved = stored.pos;
+    if (saved && Number.isFinite(saved.fx) && Number.isFinite(saved.fy)) {
+      fractionRef.current = saved;
+    }
     // Deferred to after mount: localStorage during SSR/first render would
     // desync from the server HTML.
     /* eslint-disable react-hooks/set-state-in-effect */
@@ -208,13 +312,63 @@ export function BranchWidget() {
 
   if (!mounted || hidden || pathname.startsWith("/admin")) return null;
 
+  // Arraste com Pointer Events: vale para mouse, dedo e caneta.
+  const startDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
+    draggedRef.current = false;
+    const el = rootRef.current;
+    if (!el || e.button !== 0 || !e.isPrimary) return;
+    const rect = el.getBoundingClientRect();
+    const origin = { x: rect.left, y: rect.top };
+    dragRef.current = {
+      id: e.pointerId,
+      start: { x: e.clientX, y: e.clientY },
+      origin,
+      last: origin,
+      active: false,
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const moveDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current;
+    const el = rootRef.current;
+    if (!drag || !el || drag.id !== e.pointerId) return;
+    const dx = e.clientX - drag.start.x;
+    const dy = e.clientY - drag.start.y;
+    if (!drag.active) {
+      if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+      drag.active = true;
+      draggedRef.current = true;
+      touchedRef.current = true;
+      setDragging(true);
+    }
+    drag.last = clampPoint({ x: drag.origin.x + dx, y: drag.origin.y + dy }, el);
+    setPos(drag.last);
+  };
+
+  const endDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current;
+    const el = rootRef.current;
+    if (!drag || drag.id !== e.pointerId) return;
+    dragRef.current = null;
+    if (!drag.active || !el) return;
+    setDragging(false);
+    fractionRef.current = toFraction(drag.last, el);
+    writeStored({ pos: fractionRef.current });
+  };
+
   return (
-    <div ref={rootRef} className="pointer-events-none fixed left-4 top-32 z-40 flex max-w-[calc(100vw-2rem)] flex-col items-start gap-3 md:left-6">
+    // w-max: sem isso, perto da borda direita o navegador espreme a pílula.
+    <div
+      ref={rootRef}
+      style={pos ? { left: pos.x, top: pos.y } : undefined}
+      className="pointer-events-none fixed left-4 top-32 z-[45] w-max md:left-6"
+    >
       <div className="pointer-events-auto flex items-center gap-1.5">
         {/* O pulso vive fora do botão: o vidro (.glass-strong) tem overflow
             hidden e cortaria qualquer anel que passasse da borda da pílula. */}
         <div className="relative">
-          {!open && (
+          {!open && !dragging && (
             <>
               <span aria-hidden="true" className="df-pill-pulse" />
               <span aria-hidden="true" className="df-pill-pulse" style={{ animationDelay: "1.1s" }} />
@@ -222,13 +376,21 @@ export function BranchWidget() {
           )}
           <button
             type="button"
-            onClick={() => {
+            onPointerDown={startDrag}
+            onPointerMove={moveDrag}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onClick={(e) => {
+              // Soltar depois de arrastar não abre o cartão. detail 0 = teclado.
+              if (e.detail !== 0 && draggedRef.current) return;
               touchedRef.current = true;
               setOpen((v) => !v);
             }}
             aria-expanded={open}
             aria-label={open ? t.close : t.open}
-            className="glass-strong group relative flex items-center gap-2.5 rounded-df-full py-2 pl-2 pr-4 text-[13px] font-semibold text-df-primary-900"
+            className={`glass-strong group relative flex touch-none select-none items-center gap-2.5 whitespace-nowrap rounded-df-full py-2 pl-2 pr-4 text-[13px] font-semibold text-df-primary-900 ${
+              dragging ? "scale-105 cursor-grabbing" : "cursor-grab"
+            }`}
           >
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-df-primary-700 text-white">
               <MapPin size={16} weight="fill" />
@@ -236,17 +398,19 @@ export function BranchWidget() {
             {t.pill}
           </button>
         </div>
-        {!open && (
-          <button
-            type="button"
-            onClick={dismiss}
-            aria-label={t.dismiss}
-            title={t.dismiss}
-            className="glass flex h-7 w-7 items-center justify-center rounded-full text-df-ink-400 transition-colors hover:text-df-ink-900"
-          >
-            <X size={12} weight="bold" />
-          </button>
-        )}
+        {/* Com o cartão aberto o X só fica invisível: a largura da linha não
+            muda, então a pílula não passa da borda ao fechar. */}
+        <button
+          type="button"
+          onClick={dismiss}
+          aria-label={t.dismiss}
+          title={t.dismiss}
+          className={`glass flex h-7 w-7 items-center justify-center rounded-full text-df-ink-400 transition-colors hover:text-df-ink-900 ${
+            open ? "invisible" : ""
+          }`}
+        >
+          <X size={12} weight="bold" />
+        </button>
       </div>
 
       <AnimatePresence>
@@ -259,8 +423,19 @@ export function BranchWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -12, scale: 0.97 }}
             transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            style={{ transformOrigin: "top left" }}
-            className="glass-strong pointer-events-auto max-h-[calc(100dvh-11rem)] w-[22rem] max-w-full overflow-y-auto rounded-df-lg p-3"
+            style={{
+              transformOrigin: cardPlace?.up ? "bottom left" : "top left",
+              left: cardPlace?.left ?? 0,
+              width: cardPlace?.width ?? CARD_WIDTH,
+              maxHeight: cardPlace?.maxHeight,
+              ...(cardPlace?.up
+                ? { bottom: `calc(100% + ${CARD_GAP}px)` }
+                : { top: `calc(100% + ${CARD_GAP}px)` }),
+              // .glass-strong define position: relative; aqui precisa flutuar.
+              position: "absolute",
+              overflowY: "auto",
+            }}
+            className="glass-strong pointer-events-auto overflow-y-auto rounded-df-lg p-3"
           >
             <button
               type="button"
