@@ -23,6 +23,22 @@ export type InstagramPost = {
 
 export const INSTAGRAM_POSTS: InstagramPost[] = [
   {
+    shortcode: "Dgn0o5rRd-G",
+    permalink: "https://www.instagram.com/dermaflora/reel/Dgn0o5rRd-G/",
+    image: "/instagram/Dgn0o5rRd-G.jpg",
+    date: "2026-12-06",
+    category: "Institucional",
+    excerpt: "Por trás de cada conquista, existem pessoas que fazem tudo acontecer. Celebramos mais um ano de histórias, dedicação e trabalho em equipe.",
+  },
+  {
+    shortcode: "DggAkZeOMiE",
+    permalink: "https://www.instagram.com/dermaflora/p/DggAkZeOMiE/",
+    image: "/instagram/DggAkZeOMiE.jpg",
+    date: "2026-12-03",
+    category: "Produtos",
+    excerpt: "Conheça a Hydra Olive, nossa nova linha de cuidados capilares, inspirada na riqueza da oliveira e na beleza da tradição mediterrânea.",
+  },
+  {
     shortcode: "Df0NKcVuMOw",
     permalink: "https://www.instagram.com/dermaflora/p/Df0NKcVuMOw/",
     image: "/instagram/Df0NKcVuMOw.jpg",
