@@ -97,13 +97,20 @@ const streetLines = (streets: Street[]) =>
 type Fraction = { fx: number; fy: number };
 type Stored = { seen?: boolean; pos?: Fraction };
 type Point = { x: number; y: number };
-type CardPlace = { left: number; width: number; maxHeight: number; up: boolean };
+// Coordenadas relativas à pílula; usa `top` ou `bottom`, nunca os dois.
+type CardPlace = {
+  left: number;
+  top?: number;
+  bottom?: number;
+  width: number;
+  maxHeight: number;
+};
 
 const EDGE = 8; // folga mínima até a borda da tela
 const DRAG_THRESHOLD = 5; // abaixo disso o gesto é clique, não arraste
 const CARD_WIDTH = 352;
 const CARD_GAP = 12;
-const CARD_COMFORT_HEIGHT = 400;
+const CARD_FALLBACK_HEIGHT = 440;
 
 const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), Math.max(min, max));
 
@@ -166,6 +173,7 @@ export function BranchWidget() {
   const [dragging, setDragging] = useState(false);
   const [cardPlace, setCardPlace] = useState<CardPlace | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const touchedRef = useRef(false);
   const fractionRef = useRef<Fraction | null>(null);
   const draggedRef = useRef(false);
@@ -241,8 +249,8 @@ export function BranchWidget() {
     return () => window.removeEventListener("resize", apply);
   }, [mounted, hidden, pathname, t.pill]);
 
-  // O cartão abre para o lado que tem espaço: para cima perto do rodapé,
-  // alinhado pela direita perto da borda direita.
+  // O cartão aparece inteiro: abaixo da pílula, senão acima, senão ao lado.
+  // Sem nenhum desses espaços (celular, pílula no meio), cobre a pílula.
   useLayoutEffect(() => {
     if (!open) return;
     const place = () => {
@@ -251,16 +259,27 @@ export function BranchWidget() {
       const rect = el.getBoundingClientRect();
       const { w, h } = viewport();
       const width = Math.min(CARD_WIDTH, w - 2 * EDGE);
+      const maxHeight = h - 2 * EDGE;
+      // scrollHeight é a altura do conteúdo inteiro (+2 das bordas).
+      const content = cardRef.current?.scrollHeight;
+      const height = Math.min(content ? content + 2 : CARD_FALLBACK_HEIGHT, maxHeight);
+
       const preferred = rect.left + width > w - EDGE ? rect.right - width : rect.left;
-      const below = h - rect.bottom - CARD_GAP - EDGE;
-      const above = rect.top - CARD_GAP - EDGE;
-      const up = below < CARD_COMFORT_HEIGHT && above > below;
-      setCardPlace({
-        left: clamp(preferred, EDGE, w - width - EDGE) - rect.left,
-        width,
-        maxHeight: Math.max(160, up ? above : below),
-        up,
-      });
+      const aligned = clamp(preferred, EDGE, w - width - EDGE) - rect.left;
+
+      if (h - rect.bottom - CARD_GAP - EDGE >= height) {
+        setCardPlace({ left: aligned, top: rect.height + CARD_GAP, width, maxHeight });
+        return;
+      }
+      if (rect.top - CARD_GAP - EDGE >= height) {
+        setCardPlace({ left: aligned, bottom: rect.height + CARD_GAP, width, maxHeight });
+        return;
+      }
+      const top = clamp(rect.top + rect.height / 2 - height / 2, EDGE, h - EDGE - height) - rect.top;
+      let left = aligned;
+      if (rect.right + CARD_GAP + width <= w - EDGE) left = rect.width + CARD_GAP;
+      else if (rect.left - CARD_GAP - width >= EDGE) left = -CARD_GAP - width;
+      setCardPlace({ left, top, width, maxHeight });
     };
     place();
     window.addEventListener("resize", place);
@@ -416,6 +435,7 @@ export function BranchWidget() {
       <AnimatePresence>
         {open && (
           <motion.div
+            ref={cardRef}
             key="card"
             role="dialog"
             aria-label={t.title}
@@ -424,13 +444,12 @@ export function BranchWidget() {
             exit={{ opacity: 0, y: -12, scale: 0.97 }}
             transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
             style={{
-              transformOrigin: cardPlace?.up ? "bottom left" : "top left",
+              transformOrigin: cardPlace?.bottom !== undefined ? "bottom left" : "top left",
               left: cardPlace?.left ?? 0,
               width: cardPlace?.width ?? CARD_WIDTH,
               maxHeight: cardPlace?.maxHeight,
-              ...(cardPlace?.up
-                ? { bottom: `calc(100% + ${CARD_GAP}px)` }
-                : { top: `calc(100% + ${CARD_GAP}px)` }),
+              top: cardPlace?.top,
+              bottom: cardPlace?.bottom,
               // .glass-strong define position: relative; aqui precisa flutuar.
               position: "absolute",
               overflowY: "auto",
