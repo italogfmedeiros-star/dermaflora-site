@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Manrope, Work_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { organizationJsonLd, websiteJsonLd, pharmacyJsonLd, SITE_URL } from "@/lib/seo";
@@ -8,16 +8,20 @@ import { LoadingOverlayProvider } from "@/components/loading/LoadingOverlayProvi
 import { BranchWidget } from "@/components/BranchWidget";
 import { AnalyticsConsent } from "@/components/analytics/AnalyticsConsent";
 
-const manrope = Manrope({
+// Fontes no repositório, e não via next/font/google: o download durante o
+// build falhava de vez em quando e derrubava o deploy na Vercel.
+const manrope = localFont({
+  src: "./fonts/manrope-latin.woff2",
   variable: "--font-manrope",
-  subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+  weight: "200 800",
+  display: "swap",
 });
 
-const workSans = Work_Sans({
+const workSans = localFont({
+  src: "./fonts/work-sans-latin.woff2",
   variable: "--font-work-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: "100 900",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
