@@ -520,3 +520,41 @@ body {
     box-shadow: 0 0 0 16px rgba(104, 122, 106, 0);
   }
 }
+
+/* Natal (ChristmasOverlay) — luzes piscando e bolas balançando na guirlanda
+   da home. Pausam junto com a neve quando a página é rolada. */
+@keyframes df-xmas-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes df-xmas-sway {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+.df-xmas-light {
+  background: #fff6d8;
+  box-shadow: 0 0 5px 2px rgba(255, 205, 96, 0.95), 0 0 14px 5px rgba(255, 190, 70, 0.5);
+  animation: df-xmas-twinkle 2.6s ease-in-out infinite;
+}
+
+.df-xmas-sway {
+  transform-origin: 0 0;
+  animation: df-xmas-sway 4.5s ease-in-out infinite;
+}
+
+[data-christmas="off"] .df-xmas-light,
+[data-christmas="off"] .df-xmas-sway {
+  animation-play-state: paused;
+}

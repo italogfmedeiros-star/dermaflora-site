@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Header } from "@/components/Header";
 import { PerksBar } from "@/components/PerksBar";
+import { ChristmasOverlay } from "@/components/ChristmasOverlay";
 import { Hero } from "@/components/Hero";
 import { TrustBar } from "@/components/TrustBar";
 import { About } from "@/components/About";
@@ -51,6 +52,7 @@ export default function Home() {
     <>
       <Header />
       <PerksBar />
+      <ChristmasOverlay />
       <main>
         <Hero />
         <TrustBar />
